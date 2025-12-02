@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Further Mathematics Examination</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+body { background-color: #001f4d; font-family: 'Segoe UI', sans-serif; margin:0; min-height:100vh; display:flex; justify-content:center; align-items:center;}
+.card { background:white; border-radius:12px; padding:25px; max-width:950px; width:95%; box-shadow:0 5px 25px rgba(0,0,0,0.15); position:relative; }
+.header-bar { background-color: #001f4d; color: #ffd700; font-weight:bold; font-size:26px; padding:20px; text-align:center; border-bottom: 4px solid #ffd700; }
+.sub-header { background-color: #003080; color: #ffd700; padding:8px 15px; font-size:16px; text-align:center; font-weight:600; border-radius:6px; margin-top:5px;}
+.option { display:flex; align-items:center; border:2px solid #001f4d; border-radius:10px; padding:12px; margin-top:10px; cursor:pointer; transition:0.3s; opacity:1; }
+.option:hover { background-color: #e6edff; }
+.option.selected { background-color: #d4edda; border-color:#009900; transform: scale(1.03); animation: pulse 0.3s; }
+@keyframes pulse { 0%{transform:scale(1.03)} 50%{transform:scale(1.05)} 100%{transform:scale(1.03)} }
+.btn-primary { background-color: #001f4d; color:white; font-weight:600; padding:10px 16px; border-radius:8px; margin-top:15px; cursor:pointer; border:none; }
+.btn-primary:hover { background-color:#003080; }
+input[type='radio'] { margin-right:10px; }
+.progress-container { width:100%; background:#e0e0e0; border-radius:8px; margin-bottom:10px; height:18px; }
+.progress-bar { height:100%; width:0%; background:#00cc66; border-radius:8px; transition:width 0.5s ease; }
+.timer-bar-container { width:100%; background:#e0e0e0; border-radius:8px; height:12px; margin-top:10px; }
+.timer-bar { height:100%; width:100%; background:#ff4d4d; border-radius:8px; transition:width 1s linear; }
+table { width:100%; border-collapse: collapse; margin-top:15px; }
+th, td { border:1px solid #001f4d; padding:8px; text-align:center; }
+th { background-color:#001f4d; color:#ffd700; }
+td { background-color:#f0f4ff; }
+.video-small { display:none; }
+
+/* Grid Styles */
+.question-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(40px, 1fr)); gap: 8px; margin-top: 20px; border-top: 2px solid #eee; padding-top: 15px; }
+.grid-btn { padding: 8px; border-radius: 6px; color: white; font-weight: bold; text-align: center; cursor: pointer; border: none; font-size: 14px; }
+.grid-btn.answered { background-color: #00cc66; } /* Green */
+.grid-btn.unanswered { background-color: #ff4d4d; } /* Red */
+.grid-btn:hover { opacity: 0.8; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+// Exam config
+const EXAM_START = new Date('2025-12-01T09:00:00');
+const EXAM_DURATION = 40 * 60; // 40 minutes
+const FOCUS_LOSS_LIMIT = 2; // Maximum allowed tab switches/focus loss
+
+// Students and passwords
+const STUDENTS = [
+  {name: "Ameh Juliana", pass: "AJ2025"},
+  {name: "Amedu Manassah", pass: "AM2025"},
+  {name: "Okoh Emmanuel", pass: "OE2025"},
+  {name: "Okochi Goodluck", pass: "OG2025"},
+  {name: "Oyihi John", pass: "OJ2025"},
+  {name: "Student Six", pass: "S62025"},
+  {name: "Divine Ojonge Joshua", pass: "DJ2025"}
+];
+
+// Question bank
+let QUESTIONS = [
+  {q: 'Simplify: √50.', choices: ['5√2','10√5','25','√25 + √2'], answer: 0},
+  {q: 'Rationalize the denominator of 3/√5.', choices: ['3√5/25','3√5/5','3√5','3√25'], answer: 1},
+  {q: 'Simplify: √27 + √12.', choices: ['5√3','7√3','3√3','9√3'], answer: 1},
+  {q: 'If x = 2√3, find x².', choices: ['6','12','4√3','6√2'], answer: 1},
+  {q: 'Simplify: √5 × √20.', choices: ['10','5√20','10√5','10√2'], answer: 0},
+  {q: 'Evaluate: log₁₀(1000).', choices: ['1','2','3','4'], answer: 2},
+  {q: 'If log₂x = 5, find x.', choices: ['10','25','32','64'], answer: 2},
+  {q: 'Simplify: log₃(9).', choices: ['1','2','3','1/2'], answer: 1},
+  {q: 'Expand: log(5x²).', choices: ['log 5 + 2 log x','5 log x + 2 log 5','log 5 + log x','log 5 × log x'], answer: 0},
+  {q: 'Solve: log₄(x - 1) = 2.', choices: ['3','5','15','17'], answer: 2},
+  {q: 'Express 5/(x−2) as partial fractions.', choices: ['A/x + B/(x−2)','5(x−2)','Not possible','Already a partial fraction'], answer: 0},
+  {q: '(7x+5)/(x²−1) can be written as:', choices: ['A/(x−1) + B/(x+1)','A/x + B/x²','A(x+1) + B(x−1)','None'], answer: 0},
+  {q: 'The expression A/(x−3) + B/(x+3) is:', choices: ['Linear factors','Quadratic factors','Irreducible factors','Exponential factors'], answer: 0},
+  {q: 'In (4x+1)/(x²−4) = A/(x−2) + B/(x+2), A and B are:', choices: ['Constants','Variables','Surds','Logarithms'], answer: 0},
+  {q: 'To find A and B in partial fractions, you:', choices: ['Differentiate both sides','Clear denominators','Integrate both sides','Take logs'], answer: 1},
+  {q: 'Evaluate: ⁵P₂.', choices: ['10','15','20','30'], answer: 1},
+  {q: 'Number of arrangements of CAT.', choices: ['3','6','9','12'], answer: 1},
+  {q: 'Number of 4-digit PINs (0–9) without repetition.', choices: ['10','100','3024','5040'], answer: 2},
+  {q: 'Ways to arrange 6 students in a line.', choices: ['36','120','720','840'], answer: 2},
+  {q: '⁷P₃ equals:', choices: ['35','210','504','420'], answer: 1}
+];
+
+// State
+let page=0, selectedAnswers=[], timerInterval=null, timeLeft=EXAM_DURATION;
+let currentStudent='', capturedImage='';
+let focusLostCount = 0; // Initialize focus loss counter
+
+// Tab switch/Focus loss warning and auto-submission logic
+window.addEventListener('blur', ()=>{ 
+    if(!currentStudent || timeLeft <= 0 || focusLostCount > FOCUS_LOSS_LIMIT) return; // Ignore if not logged in or already submitted
+    
+    focusLostCount++;
+    const trialsLeft = FOCUS_LOSS_LIMIT - focusLostCount;
+    
+    if(focusLostCount > FOCUS_LOSS_LIMIT){
+        alert('CRITICAL VIOLATION: You exceeded the allowed tab switch limit. Your exam is automatically submitting now.');
+        submitExam();
+    } else {
+        alert(`WARNING! You switched tabs or minimized the window. This is considered academic misconduct. Trials remaining: ${trialsLeft}. At ${FOCUS_LOSS_LIMIT + 1} trials, the exam will automatically submit.`);
+    }
+});
+
+// Render login (student or admin)
+function renderLogin(){
+document.getElementById('app').innerHTML=`
+<div class="card text-center">
+<div class="header-bar">THE ROYAL CASTLE ACADEMY OTUKPO</div>
+<div class="sub-header">Further Mathematics Examination</div>
+<input id="user" class="border p-2 w-full rounded mb-3" placeholder="Full Name or Admin">
+<input id="pass" type="password" class="border p-2 w-full rounded mb-3" placeholder="Password">
+<button class="btn-primary w-full" onclick="login()">Login</button>
+<p id="waitMsg" class="mt-2 text-red-600"></p>
+<video id="cam" class="video-small" autoplay></video>
+</div>`; startCamera();
+}
+
+// Camera
+async function startCamera(){ const video=document.getElementById('cam'); if(!video) return; try{ const stream=await navigator.mediaDevices.getUserMedia({video:true}); video.srcObject=stream; }catch(e){console.log('Camera not permitted',e);} }
+
+// Capture image
+function captureImage(){ const video=document.getElementById('cam'); if(!video) return ''; const canvas=document.createElement('canvas'); canvas.width=320; canvas.height=240; canvas.getContext('2d').drawImage(video,0,0,canvas.width,canvas.height); return canvas.toDataURL('image/png'); }
+
+// Login
+function login(){
+const username=(document.getElementById('user').value||'').trim();
+const password=(document.getElementById('pass').value||'').trim();
+if(username.toLowerCase()==='admin' && password==='admin123'){ renderAdmin(); return; }
+
+const student=STUDENTS.find(s=>s.name.toLowerCase()===username.toLowerCase());
+if(!student){ alert('Student not found.'); return; }
+if(student.pass!==password){ alert('Incorrect password.'); return; }
+const submissions=JSON.parse(localStorage.getItem('cbt_submissions')||'[]');
+if(submissions.find(s=>s.student===username)){ alert('Already submitted.'); return; }
+
+currentStudent=username; capturedImage=captureImage()||'';
+if(new Date()<EXAM_START){ document.getElementById('waitMsg').innerText='Please wait… exam will start at '+EXAM_START.toLocaleString(); const check=setInterval(()=>{ if(new Date()>=EXAM_START){ clearInterval(check); renderInstructions(); } },1000); }else{ renderInstructions(); }
+}
+
+// Render Instructions Page 
+function renderInstructions(){
+    document.getElementById('app').innerHTML=`
+        <div class="card">
+            <div class="header-bar">EXAMINATION INSTRUCTIONS</div>
+            <div class="sub-header text-red-600 bg-yellow-100 mt-5">READ CAREFULLY BEFORE STARTING THE EXAM</div>
+            <ol class="list-decimal list-inside text-lg space-y-3 mt-4 px-4">
+                <li>The examination consists of **20 questions** and carries a total of **70 marks**. You have **40 minutes** to complete the exam.</li>
+                <li>Use the **Previous**, **Next**, or the **Question Grid** at the bottom of the page to navigate between questions.</li>
+                <li>Select only **one option (A, B, C, or D)** per question. You can change your answer at any time before final submission.</li>
+                <li>**CRITICAL WARNING:** Switching tabs, minimizing the browser window, or losing focus is strictly prohibited. You are allowed only **${FOCUS_LOSS_LIMIT} trials**. The **${FOCUS_LOSS_LIMIT + 1}th violation** will automatically submit your paper and terminate the exam.</li>
+                <li>Ensure you click the **Submit** button and confirm the submission before the timer runs out. You will not see your score, but the submission will be recorded.</li>
+            </ol>
+            <button class="btn-primary w-full mt-6" onclick="startExam()">START EXAM NOW</button>
+        </div>
+    `;
+}
+
+// Start exam
+function startExam(){ 
+  focusLostCount = 0; // Reset counter for new exam instance
+  shuffleArray(QUESTIONS); 
+  selectedAnswers=Array(QUESTIONS.length).fill(null); 
+  timeLeft=EXAM_DURATION; 
+  startTimer(); 
+  renderExam(); 
+}
+
+// Render exam
+function renderExam(){
+const perPage=5, start=page*perPage, end=Math.min(start+perPage, QUESTIONS.length);
+const visible=QUESTIONS.slice(start,end), answeredCount=selectedAnswers.filter(a=>a!==null).length;
+const progressPercent=Math.floor(answeredCount/QUESTIONS.length*100);
+
+// Generate Questions HTML
+let html=`<div class="card"><div class="header-bar">THE ROYAL CASTLE ACADEMY OTUKPO</div>
+<div class="sub-header">Further Mathematics Examination</div>
+<div class="progress-container mb-2"><div class="progress-bar" style="width:${progressPercent}%"></div></div>
+<div class="timer-bar-container"><div class="timer-bar" style="width:${Math.max(0,Math.floor(timeLeft/EXAM_DURATION*100))}%"></div></div>
+<div class="flex justify-between mb-4 mt-2"><div>Answered: ${answeredCount}/${QUESTIONS.length}</div><div class="timer font-bold text-red-600">Time: ${formatTime(timeLeft)}</div></div>`;
+
+visible.forEach((q,idx)=>{ const qIndex=start+idx;
+html+=`<p class="font-semibold mb-2">${qIndex+1}. ${q.q}</p>`;
+q.choices.forEach((choice,cIdx)=>{ const letter=['A','B','C','D'][cIdx]; const isSelected=selectedAnswers[qIndex]===cIdx;
+html+=`<label class="option ${isSelected?'selected':''}" onclick="selectOption(${qIndex},${cIdx})">
+<input type="radio" name="q${qIndex}" value="${cIdx}" ${isSelected?'checked':''}/> ${letter}. ${choice}</label>`;});
+});
+
+html+=`<div class="flex justify-between mt-4">
+<button class="btn-primary" onclick="prevPage()" ${page===0?'disabled':''}>Previous</button>
+<div class="flex gap-2"><button class="btn-primary" onclick="confirmSubmit()">Submit</button></div>
+<button class="btn-primary" onclick="nextPage()" ${page>=Math.ceil(QUESTIONS.length/perPage)-1?'disabled':''}>Next</button>
+</div>`;
+
+// Generate Question Grid HTML
+html+=`<div class="question-grid">`;
+for(let i=0; i<QUESTIONS.length; i++){
+  const isAns = selectedAnswers[i] !== null;
+  html+=`<button class="grid-btn ${isAns?'answered':'unanswered'}" onclick="jumpToQuestion(${i})">${i+1}</button>`;
+}
+html+=`</div><div class="text-center text-xs mt-2 text-gray-500">Green = Answered | Red = Unanswered</div></div>`;
+
+document.getElementById('app').innerHTML=html;
+}
+
+function selectOption(qIndex,optIndex){ 
+  selectedAnswers[qIndex]=optIndex; 
+  // Re-render to update grid colors and selection state immediately
+  renderExam();
+}
+
+function jumpToQuestion(index){
+  // Calculate which page this question belongs to (5 questions per page)
+  page = Math.floor(index / 5);
+  renderExam();
+}
+
+function prevPage(){ if(page>0){ page--; renderExam(); } }
+function nextPage(){ if(page<Math.ceil(QUESTIONS.length/5)-1){ page++; renderExam(); } }
+function confirmSubmit(){ if(confirm('Submit exam now? You cannot retake.')) submitExam(); }
+
+function submitExam(){ 
+  clearInterval(timerInterval); 
+  
+  // Calculate Score (Total 70)
+  // 20 questions total. Each question = 3.5 marks.
+  let score=0; 
+  for(let i=0;i<QUESTIONS.length;i++){ 
+    if(selectedAnswers[i]!==null && selectedAnswers[i]===QUESTIONS[i].answer) score+=3.5; 
+  }
+
+  const submissions=JSON.parse(localStorage.getItem('cbt_submissions')||'[]'); 
+  submissions.push({student:currentStudent,score:score,time:new Date().toLocaleString(),image:capturedImage}); 
+  localStorage.setItem('cbt_submissions',JSON.stringify(submissions));
+  
+  // Success Message (Restored Home button)
+  document.getElementById('app').innerHTML=`
+  <div class="card text-center">
+    <div class="header-bar">THE ROYAL CASTLE ACADEMY OTUKPO</div>
+    <div style="margin-top:40px; margin-bottom:40px;">
+      <h2 class="text-3xl font-bold text-green-700 mb-4">Congratulations! Exam submitted successfully.</h2>
+      <p class="text-2xl font-semibold text-blue-800">🎉 Wishing you a Merry Christmas and a Prosperous New Year! 🎉</p>
+    </div>
+    <button class="btn-primary w-full mt-4" onclick="renderLogin()">Home</button>
+  </div>`; 
+}
+
+function startTimer(){ clearInterval(timerInterval); timerInterval=setInterval(()=>{ timeLeft--; const timerBar=document.querySelector('.timer-bar'); if(timerBar) timerBar.style.width=(Math.max(0,timeLeft/EXAM_DURATION*100))+'%'; const timerEl=document.querySelector('.timer'); if(timerEl) timerEl.innerHTML=`Time: ${formatTime(timeLeft)}`; if(timeLeft<=0) submitExam(); },1000); }
+function formatTime(sec){ if(sec<0) sec=0; const m=Math.floor(sec/60); const s=sec%60; return `${m}:${s<10?'0':''}${s}`; }
+
+function renderAdmin(){
+const submissions=JSON.parse(localStorage.getItem('cbt_submissions')||'[]');
+let html=`<div class="card"><h2 class="text-xl font-bold text-blue-700 mb-4">Admin Dashboard</h2>`;
+if(submissions.length===0){ html+='<p>No submissions yet.</p>'; }else{
+html+=`<table><tr><th>Student Name</th><th>Score (70)</th><th>Time</th><th>Photo</th></tr>`;
+submissions.forEach(s=>{ html+=`<tr><td>${escapeHtml(s.student)}</td><td>${s.score}</td><td>${s.time}</td><td>${s.image?'<img src="'+s.image+'" width="120"/>':'No photo'}</td></tr>`; });
+html+=`</table>`;}
+html+=`<div class="mt-4"><button class="btn-primary w-full" onclick="clearSubmissions()">Clear Records</button>
+<button class="btn-primary w-full mt-2" onclick="renderLogin()">Logout</button></div></div>`;
+document.getElementById('app').innerHTML=html;
+}
+
+function clearSubmissions(){ if(confirm('Clear all submissions?')){ localStorage.removeItem('cbt_submissions'); renderAdmin(); } }
+function escapeHtml(text){ if(!text) return ''; return text.replace(/[&<>\"'`=\/]/g,function(s){ return ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','/':'&#47;','`':'&#96;','=':'&#61;' })[s]; }); }
+
+document.addEventListener('DOMContentLoaded',()=>{ renderLogin(); });
+function shuffleArray(array){ for(let i=array.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [array[i],array[j]]=[array[j],array[i]]; } }
+</script>
+</body>
+</html>
